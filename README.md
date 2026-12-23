@@ -2,23 +2,11 @@
 
 [English](#english)
 
-STM32F401RE'de dahili CAN birimi yok. Bu projede MCP2515 CAN denetleyicisini SPI üzerinden süren, HAL tabanlı bir C sürücüsü yazdım ve iki kartlı bir hareket bildirim uygulamasında kullandım.
+STM32F401RE'de dahili CAN birimi yok. Bu projede MCP2515 CAN denetleyicisini SPI üzerinden süren, HAL tabanlı bir C sürücüsü yazdım ve iki STM32 kartını haberleştirmek için kullandım.
 
 > Durum: geliştirme sürüyor. Bilinen eksikler aşağıda.
 
-## Uygulama
-
-```
-APDS-9930 --I2C--> STM32F401RE --SPI--> MCP2515 ==CAN==> MCP2515 --SPI--> STM32F401RE --> OLED (I2C)
-                     (1. kart)                                              (2. kart)   --> HC-05 (UART)
-```
-
-1. kart hareketi algılayıp CAN üzerinden bildirir. 2. kart sonucu OLED ekrana yazar ve Bluetooth modülüne gönderir.
-
-| ID | Yön | İçerik |
-|---|---|---|
-| 0x123 | 1 → 2 | Hareket var (1 bayt) / hareket yok (0 bayt) |
-| 0x104, 0x105 | 1 → 2 | Butona basınca giden iki parçalı deneme yazısı |
+Sürücünün kullanıldığı tam sistem: [STM32-ESP32-CAN-Motion-Notification](https://github.com/TalhaLand/STM32-ESP32-CAN-Motion-Notification)
 
 ## Sürücünün özellikleri
 
@@ -29,7 +17,7 @@ APDS-9930 --I2C--> STM32F401RE --SPI--> MCP2515 ==CAN==> MCP2515 --SPI--> STM32F
 - `saglik_control`: çipin ayarı bozulduysa yeniden kurma
 - Gönderimde zaman aşımı, iletim hatası ve öncelik kaybı takibi
 
-## Bağlantı (iki kartta aynı)
+## Örnek bağlantı
 
 | MCP2515 | STM32F401RE |
 |---|---|
@@ -39,7 +27,6 @@ APDS-9930 --I2C--> STM32F401RE --SPI--> MCP2515 ==CAN==> MCP2515 --SPI--> STM32F
 | CS | PB5 |
 | INT | PB4 |
 
-I2C: PB6 (SCL), PB7 (SDA). 1. kartta APDS-9930 INT: PB0. 2. kartta HC-05: PA9 (TX), PA10 (RX).
 CAN hattının iki ucunda 120 Ω sonlandırma direnci olmalı.
 
 ## Kullanım
@@ -62,9 +49,9 @@ if (mcp_receive_message(&mcp) == 1)
 }
 ```
 
-## Projeyi açma
+## Projeye ekleme
 
-`MCP2515/` klasörü iki projenin ortak sürücüsüdür. HAL dosyaları (`Drivers/`) repoda yok: projeyi STM32CubeIDE'ye alın, `.ioc` dosyasını açıp **Generate Code** deyin.
+`MCP2515/` klasöründeki `.c` ve `.h` dosyasını projenize kopyalayın. Kısa örnek: `examples/basic_example.c`.
 
 ## Bilinen eksikler
 
@@ -78,10 +65,10 @@ if (mcp_receive_message(&mcp) == 1)
 
 ## English
 
-HAL-based C driver for the MCP2515 SPI CAN controller on the STM32F401RE, which has no built-in CAN peripheral. It is used here in a two-board motion notification demo: board 1 reads an APDS-9930 sensor and reports over CAN, board 2 shows the result on an OLED and forwards it to an HC-05 Bluetooth module.
+HAL-based C driver for the MCP2515 SPI CAN controller on the STM32F401RE, which has no built-in CAN peripheral. Full demo system: [STM32-ESP32-CAN-Motion-Notification](https://github.com/TalhaLand/STM32-ESP32-CAN-Motion-Notification).
 
 **Features:** 125/250/500 kbit/s (8 MHz crystal), 11-bit IDs, normal and loopback modes, bit timing read-back check, SPI connection test at start-up, periodic health check with re-initialisation, transmit timeout.
 
-**Build:** `Drivers/` is not included. Import a project into STM32CubeIDE, open its `.ioc` and run **Generate Code**.
+**Usage:** copy the files in `MCP2515/` into your STM32 HAL project and define pins labelled `CS` and `Control_Pin` (INT).
 
 **Status:** work in progress. Known gaps: `CANINTF` is cleared by read-modify-write and may drop a flag, `filter_accept_all` uses the receive-any mode, `filter_by_id` does not filter by a specific ID yet, extended and remote frames are not supported.
